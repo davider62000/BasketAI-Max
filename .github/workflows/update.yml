@@ -1,0 +1,35 @@
+name: EuroLeague archive
+on:
+  push:
+    paths:
+      - 'scripts/update.py'
+      - '.github/workflows/update.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '15 5 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: euroleague-archive
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and validate
+        id: fetch
+        run: python scripts/update.py
+      - name: Preserve archive and diagnostics
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -d data ]; then
+            git add data
+            git diff --cached --quiet || (git commit -m "Refresh EuroLeague archive" && git push)
+          fi
