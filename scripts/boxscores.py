@@ -1,7 +1,12 @@
-import json, datetime, time
-from update import DATA, BASE, fetch, save
+import json, datetime, time, urllib.request, urllib.error
+from update import DATA, BASE, save
 
-def main(limit=120):
+def fetch_box(url):
+    req=urllib.request.Request(url,headers={'Accept':'application/json','User-Agent':'BasketAI-Max/1.0'})
+    with urllib.request.urlopen(req,timeout=30) as response:
+        return json.load(response)
+
+def main(limit=60):
     now=datetime.datetime.now(datetime.timezone.utc)
     pending=[]
     for path in sorted(DATA.glob('E[0-9][0-9][0-9][0-9].json')):
@@ -23,14 +28,17 @@ def main(limit=120):
         if attempted>=limit: break
         attempted+=1
         try:
-            j=fetch(f'{BASE}/{season}/games/{code}/stats'); x=j.get('data',j)
+            j=fetch_box(f'{BASE}/{season}/games/{code}/stats'); x=j.get('data',j)
             for side in ('local','road'):
                 if not x[side].get('players') or not isinstance(x[side].get('total'),dict): raise ValueError('Incomplete boxscore')
             save(path,x)
         except Exception as e:
             errors.append({'season':season,'game':code,'error':str(e)})
+            if isinstance(e,urllib.error.HTTPError) and e.code in (429,503):
+                print('Server requested slowdown; stopping until next scheduled cycle',e.headers.get('Retry-After'))
+                break
             if len(errors)>=5: break
-        time.sleep(.25)
+        time.sleep(3)
     counts={p.name:len(list(p.glob('*.json'))) for p in root.iterdir() if p.is_dir()}
     save(root/'status.json',{'updated':now.isoformat(),'eligible':len(pending),'counts':counts,'attempted':attempted,'errors':errors})
     print(counts,errors)
