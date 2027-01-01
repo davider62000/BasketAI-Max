@@ -34,9 +34,27 @@ function evaluate(history,future,archive){
    let ap=pace*(A[0]+H[1]-eff)/100-ha;
    return {home:H,away:A,nHome:h.length,nAway:a.length,margin:clamp(hp-ap,-35,35),total:clamp(hp+ap,115,215)};
  }
- function predict(q,f,wM,wT){
+ let learnedM=null,learnedT=null;
+ function vector(q,f,type){
+   let H=f.home,A=f.away;
+   return type==="margin"?[q.margin,f.margin,H[0]-A[0],A[1]-H[1],H[3]-A[3],A[4]-H[4],H[5]-A[5],H[6]-A[6],H[2]-A[2]]:[q.total,f.total,(H[2]+A[2])/2,H[0]+A[0],H[1]+A[1],H[3]+A[3],H[4]+A[4],H[5]+A[5],H[6]+A[6]];
+ }
+ // Predeclared ridge penalty (100) and training seasons; no fitting on validation or holdout.
+ function fit(rows,type){
+   if(rows.length<300)return null;
+   let xs=rows.map(({q,f})=>vector(q,f,type)),ys=rows.map(({q})=>type==="margin"?q.g.local.score-q.g.road.score-q.margin:q.g.local.score+q.g.road.score-q.total);
+   let k=xs[0].length,n=xs.length,avg=xs[0].map((_,i)=>xs.reduce((a,x)=>a+x[i],0)/n),sd=avg.map((v,i)=>Math.max(1e-8,Math.sqrt(xs.reduce((a,x)=>a+(x[i]-v)**2,0)/n))),intercept=ys.reduce((a,b)=>a+b,0)/n;
+   let mat=Array.from({length:k},(_,i)=>Array.from({length:k+1},(_,j)=>i===j?100:0));
+   for(let r=0;r<n;r++){let z=xs[r].map((x,i)=>(x-avg[i])/sd[i]);for(let i=0;i<k;i++){for(let j=0;j<k;j++)mat[i][j]+=z[i]*z[j];mat[i][k]+=z[i]*(ys[r]-intercept)}}
+   for(let i=0;i<k;i++){let p=i;for(let j=i+1;j<k;j++)if(Math.abs(mat[j][i])>Math.abs(mat[p][i]))p=j;[mat[i],mat[p]]=[mat[p],mat[i]];let div=mat[i][i];if(Math.abs(div)<1e-9)return null;for(let j=i;j<=k;j++)mat[i][j]/=div;for(let r=0;r<k;r++)if(r!==i){let d=mat[r][i];for(let j=i;j<=k;j++)mat[r][j]-=d*mat[i][j]}}
+   let coef=mat.map(row=>row[k]);
+   return (q,f)=>intercept+vector(q,f,type).reduce((a,v,i)=>a+coef[i]*(v-avg[i])/sd[i],0);
+ }
+ function predict(q,f,wM,wT,kindM="direct",kindT="direct"){
    if(!f||!finite(q.margin)||!finite(q.total)||!finite(q.sd)||q.sd<=0)return {p:q.p,m:q.margin,t:q.total};
-   const m=(1-wM)*q.margin+wM*f.margin,t=(1-wT)*q.total+wT*f.total;
+   const cm=kindM==="ridge"&&learnedM?q.margin+clamp(learnedM(q,f),-15,15):f.margin;
+   const ct=kindT==="ridge"&&learnedT?q.total+clamp(learnedT(q,f),-20,20):f.total;
+   const m=(1-wM)*q.margin+wM*cm,t=(1-wT)*q.total+wT*ct;
    return {p:wM?clamp(normal(m/q.sd),.01,.99):q.p,m,t};
  }
  const records=[];
@@ -56,19 +74,27 @@ function evaluate(history,future,archive){
      if(h.length>30)h.shift();if(a.length>30)a.shift();if(league.length>600)league.splice(0,league.length-600);
    }i=j;
  }
- function compare(rows,wM,wT){let baseline=zero(),candidate=zero();for(let {q,f} of rows){let p=predict(q,f,wM,wT);add(baseline,q.p,q.margin,q.total,q.g);add(candidate,p.p,p.m,p.t,q.g)}return {baseline:metrics(baseline),candidate:metrics(candidate)}}
+ function compare(rows,wM,wT,kindM='direct',kindT='direct'){let baseline=zero(),candidate=zero();for(let {q,f} of rows){let p=predict(q,f,wM,wT,kindM,kindT);add(baseline,q.p,q.margin,q.total,q.g);add(candidate,p.p,p.m,p.t,q.g)}return {baseline:metrics(baseline),candidate:metrics(candidate)}}
  const val=records.filter(r=>r.season==="E2024"),test=records.filter(r=>r.season==="E2025"),monitor=records.filter(r=>r.season==="E2026");
- let wM=0,wT=0;
- if(val.length>=150){let bestM=Infinity,bestT=Infinity;for(let w of weights){let c=compare(val,w,w).candidate;if(c.brier<bestM-1e-10){bestM=c.brier;wM=w}if(c.totalMAE<bestT-1e-10){bestT=c.totalMAE;wT=w}}}
- const validation=compare(val,wM,wT),holdout=compare(test,wM,wT),recent=compare(monitor,wM,wT);
+ const train=records.filter(r=>["E2021","E2022","E2023"].includes(r.season));
+ learnedM=fit(train,"margin");learnedT=fit(train,"total");
+ let wM=0,wT=0,kindM="direct",kindT="direct",candidates=[];
+ if(val.length>=150){let bestM=Infinity,bestT=Infinity;for(let kind of ["direct","ridge"]){if(kind==="ridge"&&(!learnedM||!learnedT))continue;for(let w of weights){let c=compare(val,w,w,kind,kind).candidate;candidates.push({kind,w,brier:c.brier,totalMAE:c.totalMAE});if(c.brier<bestM-1e-10){bestM=c.brier;wM=w;kindM=kind}if(c.totalMAE<bestT-1e-10){bestT=c.totalMAE;wT=w;kindT=kind}}}}
+ const validation=compare(val,wM,wT,kindM,kindT),holdout=compare(test,wM,wT,kindM,kindT),recent=compare(monitor,wM,wT,kindM,kindT);
  // A fixed held-out season is a one-time promotion guard, not a tuning set.
  let activeM=0,activeT=0;
  if(test.length>=150&&validation.candidate&&holdout.candidate){
    if(wM&&validation.candidate.brier<validation.baseline.brier&&holdout.candidate.brier<holdout.baseline.brier)activeM=wM;
    if(wT&&validation.candidate.totalMAE<validation.baseline.totalMAE&&holdout.candidate.totalMAE<holdout.baseline.totalMAE)activeT=wT;
  }
- for(let q of future){let f=features(q.g);if(f)snapshots[id(q.g)]={...predict(q,f,activeM,activeT),features:f,activeM,activeT}}
- return {ready:true,count:archive.count,eligible:archive.eligible,errors:archive.errors,updated:archive.updated,validation,holdout,recent,wM,wT,activeM,activeT,future:snapshots};
+ // Current-season drift is a conservative deployment brake only, never used to fit or choose weights.
+ if(monitor.length>=150&&recent.candidate){
+   if(activeM&&recent.candidate.brier>recent.baseline.brier)activeM=0;
+   if(activeT&&recent.candidate.totalMAE>recent.baseline.totalMAE)activeT=0;
+ }
+ const production={validation:compare(val,activeM,activeT,kindM,kindT),holdout:compare(test,activeM,activeT,kindM,kindT),recent:compare(monitor,activeM,activeT,kindM,kindT)};
+ for(let q of future){let f=features(q.g);if(f)snapshots[id(q.g)]={...predict(q,f,activeM,activeT,kindM,kindT),features:f,activeM,activeT,kindM,kindT}}
+ return {ready:true,count:archive.count,eligible:archive.eligible,errors:archive.errors,updated:archive.updated,trainingCount:train.length,candidates,production,validation,holdout,recent,wM,wT,kindM,kindT,activeM,activeT,future:snapshots};
 }
 root.BasketAdvanced={evaluate,id};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.BasketAdvanced;
