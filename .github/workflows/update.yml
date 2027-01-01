@@ -4,6 +4,10 @@ on:
     paths:
       - 'scripts/update.py'
       - 'scripts/boxscores.py'
+      - 'scripts/advanced.py'
+      - 'scripts/test-advanced.js'
+      - 'advanced.js'
+      - 'index.html'
       - '.github/workflows/update.yml'
   workflow_dispatch:
   schedule:
@@ -28,6 +32,19 @@ jobs:
       - name: Fetch incremental boxscores
         if: always()
         run: python scripts/boxscores.py
+      - name: Build and verify advanced statistics
+        if: always()
+        run: |
+          if ! (python scripts/advanced.py && node scripts/test-advanced.js); then
+            for file in data/advanced.json data/advanced-report.json; do
+              if git ls-files --error-unmatch "$file" >/dev/null 2>&1; then
+                git restore -- "$file"
+              else
+                rm -f "$file"
+              fi
+            done
+            exit 1
+          fi
       - name: Preserve archive and diagnostics
         if: always()
         run: |
