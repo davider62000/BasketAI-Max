@@ -1,0 +1,174 @@
+{
+  "ready": true,
+  "count": 1888,
+  "eligible": 1890,
+  "errors": 2,
+  "players": 786,
+  "appearances": 40924,
+  "updated": "2027-01-01T18:43:22.326558+00:00",
+  "training": 823,
+  "weight": 0.5,
+  "active": 0,
+  "reason": "Candidato bloccato: peggioramento nella stagione corrente",
+  "candidates": [
+    {
+      "weight": 0,
+      "n": 285,
+      "accuracy": 0.6280701754385964,
+      "brier": 0.21917657045594316,
+      "logLoss": 0.6264326773488442,
+      "marginMAE": 9.572320226316444
+    },
+    {
+      "weight": 0.25,
+      "n": 285,
+      "accuracy": 0.6350877192982456,
+      "brier": 0.21841302283172712,
+      "logLoss": 0.6246219108279574,
+      "marginMAE": 9.562035501665072
+    },
+    {
+      "weight": 0.5,
+      "n": 285,
+      "accuracy": 0.6350877192982456,
+      "brier": 0.2181497571676165,
+      "logLoss": 0.6239412169960269,
+      "marginMAE": 9.575614256098294
+    },
+    {
+      "weight": 0.75,
+      "n": 285,
+      "accuracy": 0.6350877192982456,
+      "brier": 0.21835332792482232,
+      "logLoss": 0.6243719219420744,
+      "marginMAE": 9.60910742199205
+    },
+    {
+      "weight": 1,
+      "n": 285,
+      "accuracy": 0.6491228070175439,
+      "brier": 0.21898596068721418,
+      "logLoss": 0.6258946767392176,
+      "marginMAE": 9.662836665888618
+    }
+  ],
+  "validation": {
+    "baseline": {
+      "n": 285,
+      "accuracy": 0.6280701754385964,
+      "brier": 0.21917657045594316,
+      "logLoss": 0.6264326773488442,
+      "marginMAE": 9.572320226316444
+    },
+    "candidate": {
+      "n": 285,
+      "accuracy": 0.6350877192982456,
+      "brier": 0.2181497571676165,
+      "logLoss": 0.6239412169960269,
+      "marginMAE": 9.575614256098294
+    }
+  },
+  "holdout": {
+    "baseline": {
+      "n": 352,
+      "accuracy": 0.6306818181818182,
+      "brier": 0.216810260332036,
+      "logLoss": 0.6222297951437283,
+      "marginMAE": 9.126474826470874
+    },
+    "candidate": {
+      "n": 352,
+      "accuracy": 0.6420454545454546,
+      "brier": 0.2155891122527837,
+      "logLoss": 0.6188569211122119,
+      "marginMAE": 9.07396669617887
+    }
+  },
+  "recent": {
+    "baseline": {
+      "n": 150,
+      "accuracy": 0.64,
+      "brier": 0.22273185229601977,
+      "logLoss": 0.6340210541508757,
+      "marginMAE": 9.85887504838208
+    },
+    "candidate": {
+      "n": 150,
+      "accuracy": 0.6266666666666667,
+      "brier": 0.22742328586738622,
+      "logLoss": 0.6436704718816724,
+      "marginMAE": 9.874972423263218
+    }
+  },
+  "production": {
+    "validation": {
+      "baseline": {
+        "n": 285,
+        "accuracy": 0.6280701754385964,
+        "brier": 0.21917657045594316,
+        "logLoss": 0.6264326773488442,
+        "marginMAE": 9.572320226316444
+      },
+      "candidate": {
+        "n": 285,
+        "accuracy": 0.6280701754385964,
+        "brier": 0.21917657045594316,
+        "logLoss": 0.6264326773488442,
+        "marginMAE": 9.572320226316444
+      }
+    },
+    "holdout": {
+      "baseline": {
+        "n": 352,
+        "accuracy": 0.6306818181818182,
+        "brier": 0.216810260332036,
+        "logLoss": 0.6222297951437283,
+        "marginMAE": 9.126474826470874
+      },
+      "candidate": {
+        "n": 352,
+        "accuracy": 0.6306818181818182,
+        "brier": 0.216810260332036,
+        "logLoss": 0.6222297951437283,
+        "marginMAE": 9.126474826470874
+      }
+    },
+    "recent": {
+      "baseline": {
+        "n": 150,
+        "accuracy": 0.64,
+        "brier": 0.22273185229601977,
+        "logLoss": 0.6340210541508757,
+        "marginMAE": 9.85887504838208
+      },
+      "candidate": {
+        "n": 150,
+        "accuracy": 0.64,
+        "brier": 0.22273185229601977,
+        "logLoss": 0.6340210541508757,
+        "marginMAE": 9.85887504838208
+      }
+    }
+  },
+  "futureWithFeatures": 180,
+  "counts": {
+    "E2021": 298,
+    "E2022": 327,
+    "E2023": 331,
+    "E2024": 330,
+    "E2025": 402,
+    "E2026": 200
+  },
+  "excludedExamples": [
+    {
+      "game": "146",
+      "season": "E2021",
+      "error": "player minutes do not reconcile"
+    },
+    {
+      "game": "313",
+      "season": "E2022",
+      "error": "player minutes do not reconcile"
+    }
+  ]
+}
