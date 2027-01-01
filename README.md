@@ -1,4 +1,4 @@
-# BasketAI-Max V3.7.1
+# BasketAI-Max V3.8
 
 EuroLeague match center. Free static GitHub Pages frontend; hourly archive workflow.
 
@@ -14,3 +14,8 @@ EuroLeague match center. Free static GitHub Pages frontend; hourly archive workf
 python scripts/advanced.py
 node scripts/test-advanced.js
 ```
+
+## Player rotation model V3.8
+`scripts/players.py` extracts and validates player-level boxscore rows (minutes, points, PIR, shooting stats, rebounds, assists, steals, turnovers, blocks, fouls, plus/minus and starting status). Actual player minutes and points reconcile to team totals; invalid games are excluded with reasons. The archive has player IDs and display names only; skipped DNPs are not labelled as injuries.
+
+`players.js` forecasts using prior UTC days only: recent weighted minute shares, shrunk player rates per 40 minutes, recent-vs-prior form, bench production, rotation depth, continuity and scoring/minute concentration. Team rotations use current-season history only (at least five previous games); individual rates can use previous-season appearances. The UI shows recent inferred rotation, not confirmed lineups. Fixed ridge penalty 100 fits margin residuals on 2021/22–2023/24 only. Candidate weights 0/25/50/75/100% are selected by Brier score in 2024/25; 2025/26 holdout must improve, and 2026/27 drift monitor must have at least 100 comparison games and no Brier deterioration. The model never combines independently tested team-winner and player-winner corrections. V3.7.1 totals are unchanged. If validation fails, player analysis remains visible and the reference winner model is preserved. No injury claims or predicted roster are made. `scripts/test-players.js` verifies actual archives, fallback, finite output, unchanged totals, and no leakage from same-day boxscore mutations.
