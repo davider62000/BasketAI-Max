@@ -11,6 +11,8 @@ on:
       - 'scripts/players.py'
       - 'scripts/test-players.js'
       - 'index.html'
+      - 'combos.js'
+      - 'scripts/test-combos.js'
       - '.github/workflows/update.yml'
   workflow_dispatch:
   schedule:
@@ -61,6 +63,9 @@ jobs:
             done
             exit 1
           fi
+      - name: Verify combination filters and diversity
+        if: always()
+        run: node scripts/test-combos.js
       - name: Preserve archive and diagnostics
         if: always()
         run: |

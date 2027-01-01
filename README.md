@@ -1,4 +1,4 @@
-# BasketAI-Max V3.8
+# BasketAI-Max V3.9
 
 EuroLeague match center. Free static GitHub Pages frontend; hourly archive workflow.
 
@@ -19,3 +19,6 @@ node scripts/test-advanced.js
 `scripts/players.py` extracts and validates player-level boxscore rows (minutes, points, PIR, shooting stats, rebounds, assists, steals, turnovers, blocks, fouls, plus/minus and starting status). Actual player minutes and points reconcile to team totals; invalid games are excluded with reasons. The archive has player IDs and display names only; skipped DNPs are not labelled as injuries.
 
 `players.js` forecasts using prior UTC days only: recent weighted minute shares, shrunk player rates per 40 minutes, recent-vs-prior form, bench production, rotation depth, continuity and scoring/minute concentration. Team rotations use current-season history only (at least five previous games); individual rates can use previous-season appearances. The UI shows recent inferred rotation, not confirmed lineups. Fixed ridge penalty 100 fits margin residuals on 2021/22–2023/24 only. Candidate weights 0/25/50/75/100% are selected by Brier score in 2024/25; 2025/26 holdout must improve, and 2026/27 drift monitor must have at least 100 comparison games and no Brier deterioration. The model never combines independently tested team-winner and player-winner corrections. V3.7.1 totals are unchanged. If validation fails, player analysis remains visible and the reference winner model is preserved. No injury claims or predicted roster are made. `scripts/test-players.js` verifies actual archives, fallback, finite output, unchanged totals, and no leakage from same-day boxscore mutations.
+
+## Combination selection V3.9
+Up to three distinct cards of the selected size. Each card uses at most one market per game; later cards penalize repeated picks and the second gives preference to half winners when feasible. Half-point totals are excluded; full-game totals are restricted to lines at least 154.5 and within 8.5 points of the forecast. Users may exclude all totals, select only winners, select only half winners or only full-game markets. Minimum per-event theoretical odds is adjustable; actual bookmaker lines, odds and tie settlement are not known. Raddoppio/tripla/quintupla respect the same filters and are theoretical only. `scripts/test-combos.js` validates the actual forecast pool and synthetic edge cases on each archive run. No underlying winner or total prediction model was replaced by this release.
